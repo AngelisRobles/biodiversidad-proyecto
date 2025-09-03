@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biodiversidad - SPA Interactiva</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      color: #333;
+      scroll-behavior: smooth;
+    }
+
+    .loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #4a7c59, #8aaa6a);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255,255,255,0.3);
+      border-top: 5px solid white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    header {
+      background: linear-gradient(135deg, #4a7c59, #8aaa6a);
+      color: white;
+      text-align: center;
+      padding: 2rem 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+      animation: float 20s linear infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      position: relative;
+      z-index: 1;
+    }
+
+    header p {
+      font-size: 1.2rem;
+      margin: 1rem 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .counter {
+      display: inline-block;
+      font-size: 2rem;
+      font-weight: bold;
+      color: #ff6b6b;
+      margin: 0 5px;
+    }
+
+    nav {
+      background: rgba(51, 51, 51, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      padding: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 10px 15px;
+      border-radius: 20px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    nav a::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    nav a:hover::before {
+      left: 100%;
+    }
+
+    nav a:hover {
+      background: #8aaa6a;
+      transform: translateY(-2px);
+    }
+
+    nav a.active {
+      background: #4a7c59;
+    }
+
+    section {
+      display: none;
+      padding: 2rem;
+      max-width: 1200px;
+      margin: auto;
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    section.active {
+      display: block;
+    }
+
+    h2 {
+      color: #4a7c59;
+      text-align: center;
+      font-size: 2.2rem;
+      margin-bottom: 2rem;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 2rem;
+      margin: 1rem 0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+
+    .image-card {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease;
+    }
+
+    .image-card:hover {
+      transform: scale(1.05);
+    }
+
+    .image-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .image-card .content {
+      padding: 1rem;
+    }
+
+    .video-container {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      margin: 2rem 0;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .video-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    ul li {
+      background: white;
+      margin: 1rem 0;
+      padding: 1.5rem;
+      border-radius: 10px;
+      border-left: 5px solid #8aaa6a;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease;
+      cursor: pointer;
+    }
+
+    ul li:hover {
+      transform: translateX(10px);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background: #e0e0e0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b6b, #ffa500);
+      width: 0%;
+      animation: fillProgress 3s ease-out forwards;
+    }
+
+    @keyframes fillProgress {
+      to { width: var(--progress); }
+    }
+
+    .quiz-container {
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      margin: 2rem 0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .quiz-question {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      font-weight: bold;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-option {
+      padding: 10px;
+      background: #f5f5f5;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .quiz-option:hover {
+      background: #e8f5e8;
+      border-color: #8aaa6a;
+    }
+
+    .quiz-option.correct {
+      background: #d4edda;
+      border-color: #28a745;
+    }
+
+    .quiz-option.incorrect {
+      background: #f8d7da;
+      border-color: #dc3545;
+    }
+
+    form {
+      max-width: 500px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    input, textarea, button {
+      padding: 1rem;
+      border-radius: 8px;
+      border: 2px solid #e0e0e0;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #8aaa6a;
+    }
+
+    button {
+      background: linear-gradient(135deg, #4a7c59, #8aaa6a);
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      font-weight: bold;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: scale(1.05);
+    }
+
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #ff6b6b;
+      display: block;
+    }
+
+    footer {
+      background: #333;
+      color: white;
+      text-align: center;
+      padding: 2rem;
+      margin-top: 4rem;
+    }
+
+    .footer-content {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .footer-section {
+      margin: 1rem 0;
+    }
+
+    .footer-section h3 {
+      color: #8aaa6a;
+      margin-bottom: 1rem;
+    }
+
+    .floating-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #4a7c59, #8aaa6a);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .floating-btn:hover {
+      transform: scale(1.1);
+    }
+
+    @media (max-width: 768px) {
+      nav {
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      header h1 {
+        font-size: 2rem;
+      }
+
+      .gallery {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+  </div>
+
+  <header>
+    <h1>🌱 Biodiversidad en Peligro 🌍</h1>
+    <p>Cada <span class="counter" id="counter">60</span> segundos perdemos especies únicas</p>
+    <p>Cuidar la biodiversidad es proteger nuestro futuro</p>
+  </header>
+
+  <nav>
+    <a onclick="mostrarSeccion('inicio')" class="active">🏠 Inicio</a>
+    <a onclick="mostrarSeccion('galeria')">🖼️ Galería</a>
+    <a onclick="mostrarSeccion('problemas')">⚠️ Problemas</a>
+    <a onclick="mostrarSeccion('soluciones')">💡 Soluciones</a>
+    <a onclick="mostrarSeccion('estadisticas')">📊 Estadísticas</a>
+    <a onclick="mostrarSeccion('quiz')">🎯 Quiz</a>
+    <a onclick="mostrarSeccion('contacto')">📩 Contacto</a>
+  </nav>
+
+  <!-- Inicio -->
+  <section id="inicio" class="active">
+    <h2>Bienvenido a la Biodiversidad</h2>
+    <div class="card">
+      <p style="font-size: 1.2rem; line-height: 1.8;">
+        Nuestro planeta alberga una increíble diversidad de vida, desde las profundidades del océano hasta las copas de los árboles más altos. Sin embargo, esta riqueza natural enfrenta amenazas sin precedentes en la historia de la Tierra.
+      </p>
+      <p style="font-size: 1.1rem; line-height: 1.7;">
+        Este sitio web interactivo te llevará en un viaje para descubrir los principales desafíos que enfrenta la biodiversidad, las soluciones innovadoras que están surgiendo y las estadísticas que definen nuestra realidad actual.
+      </p>
+    </div>
+    
+    <div class="video-container">
+      <iframe src="https://www.youtube.com/embed/GK_vRtHJZu4" title="Biodiversidad Video" allowfullscreen></iframe>
+    </div>
+  </section>
+
+  <!-- Nueva sección: Galería -->
+  <section id="galeria">
+    <h2>🖼️ Galería de Biodiversidad</h2>
+    <div class="gallery">
+      <div class="image-card">
+        <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=200&fit=crop" alt="Bosque tropical">
+        <div class="content">
+          <h3>Bosques Tropicales</h3>
+          <p>Hogar del 80% de la biodiversidad terrestre mundial.</p>
+        </div>
+      </div>
+      <div class="image-card">
+        <img src="https://images.unsplash.com/photo-1583212292454-1fe6229603b7?w=400&h=200&fit=crop" alt="Arrecife de coral">
+        <div class="content">
+          <h3>Arrecifes de Coral</h3>
+          <p>Ecosistemas marinos que sustentan el 25% de la vida oceánica.</p>
+        </div>
+      </div>
+      <div class="image-card">
+        <img src="https://images.unsplash.com/photo-1549366021-9f761d040a94?w=400&h=200&fit=crop" alt="Vida silvestre">
+        <div class="content">
+          <h3>Vida Silvestre</h3>
+          <p>Especies únicas que están desapareciendo a un ritmo alarmante.</p>
+        </div>
+      </div>
+      <div class="image-card">
+        <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400&h=200&fit=crop" alt="Océanos">
+        <div class="content">
+          <h3>Océanos</h3>
+          <p>Cubriendo el 70% del planeta, albergan vida microscópica y gigantesca.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="video-container">
+      <iframe src="https://www.youtube.com/embed/VJHyuk0rv4Q" title="Especies en peligro" allowfullscreen></iframe>
+    </div>
+  </section>
+
+  <!-- Problemas -->
+  <section id="problemas">
+    <h2>⚠️ Principales Amenazas</h2>
+    <ul>
+      <li>
+        <h3>🏭 Destrucción de Hábitat</h3>
+        <p>La deforestación elimina 18.7 millones de acres de bosque anualmente. La urbanización fragmenta ecosistemas críticos.</p>
+        <div class="progress-bar">
+          <div class="progress-fill" style="--progress: 85%"></div>
+        </div>
+      </li>
+      <li>
+        <h3>🌡️ Cambio Climático</h3>
+        <p>El calentamiento global altera patrones migratorios, ciclos reproductivos y distribución de especies.</p>
+        <div class="progress-bar">
+          <div class="progress-fill" style="--progress: 90%"></div>
+        </div>
+      </li>
+      <li>
+        <h3>🏭 Contaminación</h3>
+        <p>8 millones de toneladas de plástico llegan al océano cada año. Los químicos tóxicos afectan cadenas alimentarias.</p>
+        <div class="progress-bar">
+          <div class="progress-fill" style="--progress: 75%"></div>
+        </div>
+      </li>
+      <li>
+        <h3>🎣 Sobreexplotación</h3>
+        <p>El 34% de las poblaciones de peces están sobreexplotadas. La caza furtiva amenaza especies emblemáticas.</p>
+        <div class="progress-bar">
+          <div class="progress-fill" style="--progress: 70%"></div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Soluciones -->
+  <section id="soluciones">
+    <h2>💡 Soluciones Innovadoras</h2>
+    <div class="gallery">
+      <div class="card">
+        <h3>🌱 Restauración de Ecosistemas</h3>
+        <p>Proyectos de reforestación y restauración de humedales están devolviendo la vida a áreas degradadas.</p>
+      </div>
+      <div class="card">
+        <h3>🔬 Biotecnología Verde</h3>
+        <p>Nuevas tecnologías ayudan a monitorear especies y desarrollar tratamientos de conservación.</p>
+      </div>
+      <div class="card">
+        <h3>📚 Educación Digital</h3>
+        <p>Plataformas interactivas conectan a personas de todo el mundo con la conservación.</p>
+      </div>
+      <div class="card">
+        <h3>🏛️ Políticas Integradas</h3>
+        <p>Nuevos marcos legales incorporan la biodiversidad en todas las decisiones gubernamentales.</p>
+      </div>
+      <div class="card">
+        <h3>♻️ Economía Circular</h3>
+        <p>Modelos de negocio sostenibles que eliminan residuos y regeneran sistemas naturales.</p>
+      </div>
+      <div class="card">
+        <h3>🌍 Acción Ciudadana</h3>
+        <p>Movimientos globales empoderan a comunidades locales para proteger su biodiversidad.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Estadísticas -->
+  <section id="estadisticas">
+    <h2>📊 Datos Impactantes</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-number">1M+</span>
+        <h3>Especies en Peligro</h3>
+        <p>Un millón de especies están amenazadas de extinción en las próximas décadas.</p>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">1000x</span>
+        <h3>Tasa de Extinción</h3>
+        <p>La velocidad actual de extinción supera 1000 veces la tasa natural.</p>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">41,415</span>
+        <h3>Lista Roja UICN</h3>
+        <p>Especies oficialmente catalogadas como amenazadas o en peligro crítico.</p>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">68%</span>
+        <h3>Declive de Población</h3>
+        <p>Reducción promedio en poblaciones de vertebrados desde 1970.</p>
+      </div>
+    </div>
+
+    <div class="video-container">
+      <iframe src="https://www.youtube.com/embed/ipVxxxqwBQw" title="Estadísticas biodiversidad" allowfullscreen></iframe>
+    </div>
+  </section>
+
+  <!-- Nueva sección: Quiz -->
+  <section id="quiz">
+    <h2>🎯 Test de Conocimiento</h2>
+    <div class="quiz-container">
+      <div class="quiz-question">¿Qué porcentaje de la biodiversidad terrestre se encuentra en los bosques tropicales?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="selectAnswer(this, false)">A) 50%</div>
+        <div class="quiz-option" onclick="selectAnswer(this, false)">B) 65%</div>
+        <div class="quiz-option" onclick="selectAnswer(this, true)">C) 80%</div>
+        <div class="quiz-option" onclick="selectAnswer(this, false)">D) 90%</div>
+      </div>
+      <div id="quiz-result"></div>
+    </div>
+
+    <div class="quiz-container">
+      <div class="quiz-question">¿Cuántas toneladas de plástico llegan al océano cada año?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" onclick="selectAnswer(this, false)">A) 2 millones</div>
+        <div class="quiz-option" onclick="selectAnswer(this, false)">B) 5 millones</div>
+        <div class="quiz-option" onclick="selectAnswer(this, true)">C) 8 millones</div>
+        <div class="quiz-option" onclick="selectAnswer(this, false)">D) 12 millones</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contacto -->
+  <section id="contacto">
+    <h2>📩 Únete al Cambio</h2>
+    <form onsubmit="enviarMensaje(event)">
+      <input type="text" placeholder="Tu nombre" required>
+      <input type="email" placeholder="Correo electrónico" required>
+      <textarea placeholder="¿Cómo quieres ayudar a proteger la biodiversidad?" required rows="5"></textarea>
+      <button type="submit">Enviar Mensaje 🌱</button>
+    </form>
+  </section>
+
+  <footer>
+    <div class="footer-content">
+      <div class="footer-section">
+        <h3>Proyecto Educativo</h3>
+        <p><strong>Creado por:</strong></p>
+        <p>🎓 Yoisly Ramirez</p>
+        <p>🎓 Luis Ramos</p>
+        <p>🎓 Anais Romero</p>
+        <p><strong>Curso:</strong> 12L Humanidades</p>
+      </div>
+      <div class="footer-section">
+        <p>© 2025 Biodiversidad Interactiva. Proyecto educativo sobre conservación.</p>
+        <p>💚 Juntos por un planeta más verde y diverso</p>
+      </div>
+    </div>
+  </footer>
+
+  <button class="floating-btn" onclick="scrollToTop()" title="Volver arriba">↑</button>
+
+  <script>
+    let currentQuizScore = 0;
+
+    // Función para mostrar secciones
+    function mostrarSeccion(id) {
+      document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+      document.querySelectorAll("nav a").forEach(link => link.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      event.target.classList.add("active");
+    }
+
+    // Contador regresivo
+    function startCounter() {
+      let count = 60;
+      const counter = document.getElementById('counter');
+      setInterval(() => {
+        counter.textContent = count;
+        count--;
+        if (count < 0) count = 60;
+      }, 1000);
+    }
+
+    // Quiz interactivo
+    function selectAnswer(element, isCorrect) {
+      const options = element.parentNode.children;
+      for (let option of options) {
+        option.onclick = null;
+        if (option === element) {
+          option.classList.add(isCorrect ? 'correct' : 'incorrect');
+        }
+      }
+      
+      if (isCorrect) {
+        currentQuizScore++;
+        element.innerHTML += ' ✅ ¡Correcto!';
+      } else {
+        element.innerHTML += ' ❌ Incorrecto';
+      }
+    }
+
+    // Enviar mensaje
+    function enviarMensaje(event) {
+      event.preventDefault();
+      alert('¡Gracias por tu interés en proteger la biodiversidad! Tu mensaje es muy valioso. 🌱');
+      event.target.reset();
+    }
+
+    // Scroll to top
+    function scrollToTop() {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }
+
+    // Loading screen
+    window.addEventListener('load', function() {
+      setTimeout(() => {
+        document.getElementById('loading').style.opacity = '0';
+        setTimeout(() => {
+          document.getElementById('loading').style.display = 'none';
+        }, 500);
+      }, 2000);
+    });
+
+    // Inicializar funcionalidades
+    document.addEventListener('DOMContentLoaded', function() {
+      startCounter();
+      
+      // Animación de barras de progreso
+      const progressBars = document.querySelectorAll('.progress-fill');
+      progressBars.forEach(bar => {
+        setTimeout(() => {
+          bar.style.width = bar.style.getPropertyValue('--progress');
+        }, 1000);
+      });
+    });
+
+    // Efectos de scroll
+    window.addEventListener('scroll', function() {
+      const nav = document.querySelector('nav');
+      if (window.scrollY > 100) {
+        nav.style.background = 'rgba(51, 51, 51, 0.98)';
+      } else {
+        nav.style.background = 'rgba(51, 51, 51, 0.95)';
+      }
+    });
+  </script>
+</body>
+</html>
